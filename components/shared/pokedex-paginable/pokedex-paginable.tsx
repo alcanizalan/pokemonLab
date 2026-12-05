@@ -1,40 +1,42 @@
-import {useState} from 'react'
-import { useRouter } from 'next/navigation'
+"use client";
 
-import styles from './pokedex-paginable.module.css'
-import { getPokemonModalPath } from '@/utils/view-pokemon-modal';
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { getPokemonModalPath } from "@/utils/view-pokemon-modal";
+import styles from "./pokedex-paginable.module.css";
 
-export default function PokedexNav({pokemonListLimit, setPokemonListLimit, pokemonListOffset, setPokemonListOffset}: {pokemonListLimit: number, setPokemonListLimit: (limit: number) => void, pokemonListOffset: number, setPokemonListOffset: (offset: number) => void}){
-
+export default function PokedexNav({ page, limit, pageCount }: {
+    page: number;
+    limit: number;
+    pageCount: number;
+}) {
     const router = useRouter();
-
-    const goToPokemon = (formData: FormData) => {
-        const path = getPokemonModalPath(formData);
-        if (path) router.push(path);
-    };
-
+    const pages = Array.from({ length: 5 }, (_, index) => page + index - 2)
+        .filter((number) => number >= 1 && number <= pageCount);
+    const pageUrl = (number: number, size = limit) => `/pokedex?page=${number}&limit=${size}`;
 
     return (
         <div className={styles.pokedexNavContainer}>
-            <nav className={styles.pageNav}>
-                {pokemonListOffset>=pokemonListLimit && <button className={styles.buttonNav} onClick={() => setPokemonListOffset(pokemonListOffset - pokemonListLimit)}>&lt;</button>}
-                {pokemonListOffset>=pokemonListLimit*2 && <button className={styles.buttonNav} onClick={() => setPokemonListOffset(pokemonListOffset - pokemonListLimit*2)}>{pokemonListOffset - pokemonListLimit*2}</button>}
-                {pokemonListOffset>=pokemonListLimit && <button className={styles.buttonNav} onClick={() => setPokemonListOffset(pokemonListOffset - pokemonListLimit)}>{pokemonListOffset - pokemonListLimit}</button>}
-                <button className={styles.buttonNav}>{pokemonListOffset}</button>
-                {pokemonListOffset<=1025-pokemonListLimit && <button className={styles.buttonNav} onClick={() => setPokemonListOffset(pokemonListOffset + pokemonListLimit)}>{pokemonListOffset + pokemonListLimit}</button>}
-                {pokemonListOffset<=1025-pokemonListLimit*2 && <button className={styles.buttonNav} onClick={() => setPokemonListOffset(pokemonListOffset + pokemonListLimit*2)}>{pokemonListOffset + pokemonListLimit*2}</button>}
-                {pokemonListOffset<=1025-pokemonListLimit && <button className={styles.buttonNav} onClick={() => setPokemonListOffset(pokemonListOffset + pokemonListLimit)}>&gt;</button>}
+            <nav className={styles.pageNav} aria-label="Pokédex pages">
+                {page > 1 && <Link className={styles.buttonNav} href={pageUrl(page - 1)} aria-label="Previous page">&lt;</Link>}
+                {pages.map((number) => number === page
+                    ? <span className={styles.buttonNav} key={number} aria-current="page">{number}</span>
+                    : <Link className={styles.buttonNav} key={number} href={pageUrl(number)}>{number}</Link>
+                )}
+                {page < pageCount && <Link className={styles.buttonNav} href={pageUrl(page + 1)} aria-label="Next page">&gt;</Link>}
             </nav>
-            <section className={styles.numberPokemons}>
-                <button className={styles.buttonNav} onClick={() => setPokemonListLimit(10)}>10</button>
-                <button className={styles.buttonNav} onClick={() => setPokemonListLimit(20)}>20</button>
-                <button className={styles.buttonNav} onClick={() => setPokemonListLimit(30)}>30</button>
-            </section>
-            <form className={styles.searchPokemon} action={goToPokemon}>
-                <input type="text" name='pokemonList' />
+            <nav className={styles.numberPokemons} aria-label="Pokémon per page">
+                {[10, 20, 30].map((size) => (
+                    <Link className={styles.buttonNav} key={size} href={pageUrl(1, size)} aria-current={size === limit ? "true" : undefined}>{size}</Link>
+                ))}
+            </nav>
+            <form className={styles.searchPokemon} action={(formData) => {
+                const path = getPokemonModalPath(formData);
+                if (path) router.push(path);
+            }}>
+                <input type="text" name="pokemonList" aria-label="Pokémon name or number" required />
                 <button className={styles.buttonNav} type="submit">Go</button>
             </form>
         </div>
-               
-    )
+    );
 }

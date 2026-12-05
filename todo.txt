@@ -1,3 +1,10 @@
 - Who's that pokemon
 - Granja con tus pokemon 
 - Sistema obtener pokemon
+
+
+BD:
+- Puntos
+- Pokedex
+- PC [30 Pokemon]
+- Team

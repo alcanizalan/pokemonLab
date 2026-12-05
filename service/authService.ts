@@ -1,56 +1,53 @@
 "use server";
-import {createClient} from '@/lib/supabase/server'
-import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
+
+import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+function readField(formData: FormData, name: string) {
+    const value = formData.get(name);
+    return typeof value === "string" ? value : "";
+}
 
 export async function login(formData: FormData) {
-    const supabase = await createClient()
+    const email = readField(formData, "email").trim();
+    const password = readField(formData, "password");
+    if (!email || !password) redirect("/login?error=missing");
 
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error?.code === "email_not_confirmed") redirect("/login?error=unconfirmed");
+    if (error) redirect("/login?error=credentials");
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  })
-
-  console.log('LOGIN DATA:', data)
-  console.log('LOGIN ERROR:', error)
-
-  if (error) {
-    return redirect(`/login?error=${encodeURIComponent(error.message)}`)
-  }
-
-  revalidatePath('/', 'layout')
-  redirect('/')
+    revalidatePath("/", "layout");
+    redirect("/");
 }
 
 export async function register(formData: FormData) {
-    const supabase = await createClient()
+    const name = readField(formData, "name").trim();
+    const email = readField(formData, "email").trim();
+    const password = readField(formData, "password");
+    if (!name || !email || !password) redirect("/register?error=missing");
+    if (password !== readField(formData, "repeat-password")) redirect("/register?error=mismatch");
 
-    const name = formData.get('name') as string;
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string;
-    const repeatPassword = formData.get('repeat-password') as string;
-
-      const { error } = await supabase.auth.signUp({
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: {
-        data: {
-            name, // Guarda el nombre en raw_user_meta_data para el Trigger
-        },
-        },
-    })
+        options: { data: { name } },
+    });
+    if (error) redirect("/register?error=signup");
+    if (!data.session) redirect("/login?status=confirm-email");
 
-    if (password !== repeatPassword) {
-        return redirect('/register?error=Las contraseñas no coinciden')
-    }
+    revalidatePath("/", "layout");
+    redirect("/");
+}
 
-    if (error) {
-        return redirect('/register?error=No se pudo crear la cuenta')
-    }
+export async function logout() {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) redirect("/profile?error=logout");
 
-    revalidatePath('/', 'layout')
-    redirect('/')
+    revalidatePath("/", "layout");
+    redirect("/");
 }

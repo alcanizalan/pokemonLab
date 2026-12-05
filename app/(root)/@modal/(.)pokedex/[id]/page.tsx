@@ -1,8 +1,8 @@
-
 import Image from "next/image";
-import Link from "next/link";
+
 import PokemonModal from "@/components/shared/pokemon-modal/pokemon-modal";
 import { getPokemonByIdOrName } from "@/service/get-pokemon";
+import { getPokemonStatLabel } from "@/utils/pokemon-stat-label";
 import styles from "./page.module.css";
 
 export default async function PokemonModalPage({
@@ -13,26 +13,30 @@ export default async function PokemonModalPage({
     const { id } = await params;
     const pokemon = await getPokemonByIdOrName(id);
 
+    if (!pokemon) {
+        return <PokemonModal><h2>Pokémon not found</h2></PokemonModal>;
+    }
+
     return (
         <PokemonModal>
             <article className={styles.pokemonContainer}>
                 <div className={styles.pokemonImageContainer}>
-                  <Image
+                  {pokemon.sprites.front_default && <Image
                     src={pokemon.sprites.front_default}
                     alt={pokemon.name}
                     width={800}
                     height={800}
                     className={styles.pokemonImage}
                     unoptimized
-                    />  
+                    />}
                 </div>
-                
+
                 <pre>{pokemon.name}</pre>
                 <div className={styles.pokemonStatsContainer}>
                     {pokemon.stats.map((stat) => (
                         <div key={stat.stat.name} className={styles.pokemonStat}>
                             <span className={styles.pokemonStatLabel}>
-                                {stat.stat.name == 'attack' ? 'ATK' : stat.stat.name == 'defense' ? 'DEF' : stat.stat.name == 'hp' ? 'HP' : stat.stat.name == 'special-attack' ? 'SPA' : stat.stat.name == 'special-defense' ? 'SP. DEF' : stat.stat.name == 'speed' ? 'SPE' : stat.stat.name.toUpperCase()}: {stat.base_stat}
+                                {getPokemonStatLabel(stat.stat.name)}: {stat.base_stat}
                             </span>
                             <div className={styles.pokemonStatBarContainer}>
                                 <div className={styles.pokemonStatBar} style={{ width: `${(stat.base_stat / 255) * 100}%`, backgroundColor: `${stat.base_stat > 120 ? '#76c7c0' : stat.base_stat > 60 ? '#f7b32b' : '#e63946'}` }}>
@@ -41,7 +45,7 @@ export default async function PokemonModalPage({
                         </div>
                     ))}
                 </div>
-                <Link href={`/pokedex/${id}`}>View Full Details</Link>
+                <form method="get" action={`/pokedex/${pokemon.id}`}><button type="submit">View Full Details</button></form>
             </article>
         </PokemonModal>
     );

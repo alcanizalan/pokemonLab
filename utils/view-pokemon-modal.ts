@@ -1,7 +1,6 @@
 export function getPokemonModalPath(formData: FormData): string | null {
-    const pokemonName = formData.get('pokemonList');
-    if (typeof pokemonName === 'string' && pokemonName.trim() !== '') {
-        return `/pokedex/${pokemonName.trim().toLowerCase()}`;
-    }
-    return null;
+    const value = formData.get("pokemonList");
+    if (typeof value !== "string") return null;
+    const identifier = value.trim().toLowerCase().replace(/\s+/g, "-");
+    return /^[a-z0-9-]+$/.test(identifier) ? `/pokedex/${encodeURIComponent(identifier)}` : null;
 }

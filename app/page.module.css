@@ -2,6 +2,12 @@
     display: flex;
     flex-direction: column;
 
+    & .pokemonPlaceContainer{
+        width: 100vw;
+        height: 100vh;
+        background-color: #f0f0f0;
+    }
+
     .navBarContainer{
         width: 100vw;
         position: absolute;
