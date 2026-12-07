@@ -36,8 +36,13 @@ export async function register(formData: FormData) {
         password,
         options: { data: { name } },
     });
-    if (error) redirect("/register?error=signup");
+    if (error) {
+        console.error("Error de registro en Supabase", error.code, error.message);
+        redirect("/register?error=signup");
+    }
     if (!data.session) redirect("/login?status=confirm-email");
+
+    
 
     revalidatePath("/", "layout");
     redirect("/");
